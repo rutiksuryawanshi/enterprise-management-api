@@ -8,14 +8,18 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import uuid
 
+from jwt_local import mint
+
 BASE = os.environ["ENTERPRISE_API_URL"]
 TITLE = "Synthetic restart verification"
 STATE = Path(sys.argv[2])
+TOKEN = mint("Operator")
 
 
 def request(method, path, payload=None):
     body = json.dumps(payload).encode() if payload is not None else None
-    message = Request(BASE + path, body, {"Content-Type": "application/json"}, method=method)
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"}
+    message = Request(BASE + path, body, headers, method=method)
     try:
         response = urlopen(message, timeout=5)
     except HTTPError as error:
