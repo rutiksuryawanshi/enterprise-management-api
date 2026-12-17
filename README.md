@@ -1,5 +1,7 @@
 # Enterprise Management API
 
+[Download the complete source ZIP](./Rutik_Enterprise_Management_API_SQL_Preview.zip). Extract it and run the commands below from the `EnterpriseManagementApi` folder.
+
 A portfolio project for managing fictional facilities work items. The API creates, retrieves, and completes work items. It demonstrates a layered ASP.NET Core design with interchangeable storage and a completion operation that is safe to repeat. It contains no employer code, schemas, or data.
 
 **Scope:** a working local demo, not a production service. Authentication and roles are not implemented. Keep it bound to loopback and use only fictional data.
