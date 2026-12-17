@@ -1,6 +1,6 @@
 # Enterprise Management API
 
-[Download the complete source ZIP](./Rutik_Enterprise_Management_API_SQL_Preview.zip). Extract it and run the commands below from the `EnterpriseManagementApi` folder.
+[Download the complete source ZIP](./Rutik_Enterprise_Management_API_SQL_Preview.zip). For the current version, browse [the source tree](./src) or clone this repository. Run the commands below from the repository root (or from the `EnterpriseManagementApi` folder in the ZIP).
 
 A portfolio project for managing fictional facilities work items. The API creates, retrieves, and completes work items. It demonstrates a layered ASP.NET Core design with interchangeable storage and a completion operation that is safe to repeat. It contains no employer code, schemas, or data.
 
@@ -83,11 +83,11 @@ Migrations run explicitly, not automatically at API startup. Use a migration ide
 Bash and Python 3 are required for the following checks:
 
 ```sh
-./scripts/verify.sh                 # Release build and in-memory HTTP tests
-./scripts/verify-sql-docker.sh      # isolated SQL Server 2022 container and integration checks
+bash scripts/verify.sh                 # Release build and in-memory HTTP tests
+bash scripts/verify-sql-docker.sh      # isolated SQL Server 2022 container and integration checks
 ```
 
-The Docker command requires a running Docker engine and a host supported by Microsoft's SQL Server container. It creates a disposable server on a dynamically assigned loopback port and removes that server afterward. To test without Docker, set `WORKITEMS_TEST_SQL_CONNECTION_STRING` to a disposable database whose name starts with `WorkItemsIntegration_` and run `./scripts/verify-sql.sh`. Do not target a production database. The GitHub Actions workflow defines separate jobs for both storage modes.
+The Docker command requires a running Docker engine and a host supported by Microsoft's SQL Server container. It creates a disposable server on a dynamically assigned loopback port and removes that server afterward. To test without Docker, set `WORKITEMS_TEST_SQL_CONNECTION_STRING` to a disposable database whose name starts with `WorkItemsIntegration_` and run `bash scripts/verify-sql.sh`. Do not target a production database. The GitHub Actions workflow defines separate jobs for both storage modes.
 
 ## Next milestones
 
