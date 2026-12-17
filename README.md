@@ -6,7 +6,7 @@ A portfolio project for managing fictional facilities work items. The API create
 
 **Scope:** a working local demo, not a production service. Authentication and roles are not implemented. Keep it bound to loopback and use only fictional data.
 
-**Verification status (17 December 2026):** Release build and four in-memory HTTP checks passed. EF Core reported no pending model changes, and NuGet reported no known vulnerable dependencies. The live SQL Server integration suite has not run yet. This repository is a local-demo preview.
+**Verification:** The Release build and in-memory HTTP checks passed. The SQL Server 2022 integration checks also passed on GitHub Actions, covering migrations, concurrent completion, and persistence after restart. See [pull request #1 checks](https://github.com/rutiksuryawanshi/enterprise-management-api/pull/1/checks). NuGet reported no known vulnerable dependencies in the local audit.
 
 ## Run the demo
 
