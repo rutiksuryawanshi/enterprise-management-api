@@ -11,6 +11,8 @@ var configurationArgs = args.Where(arg => arg is not ("--migrate" or "--require-
 var builder = WebApplication.CreateBuilder(configurationArgs);
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<WorkItems>();
+if (!migrate)
+    builder.AddWorkItemAuthentication();
 
 switch (builder.Configuration["WorkItems:Provider"] ?? "InMemory")
 {
@@ -48,6 +50,8 @@ if (migrate)
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 var items = app.MapGroup("/api/work-items");
 items.MapPost("/", async (CreateWorkItem request, WorkItems workItems, CancellationToken cancellationToken) =>
@@ -59,13 +63,15 @@ items.MapPost("/", async (CreateWorkItem request, WorkItems workItems, Cancellat
             ["title"] = [$"Enter a title of 1 to {WorkItem.MaximumTitleLength} characters after trimming."]
         })
         : Results.Created($"/api/work-items/{created.Id}", created);
-});
+}).RequireAuthorization(WorkItemAuthentication.Write);
 
 items.MapGet("/{id:guid}", async (Guid id, WorkItems workItems, CancellationToken cancellationToken) =>
-    await workItems.GetAsync(id, cancellationToken) is { } item ? Results.Ok(item) : Results.NotFound());
+    await workItems.GetAsync(id, cancellationToken) is { } item ? Results.Ok(item) : Results.NotFound())
+    .RequireAuthorization(WorkItemAuthentication.Read);
 
 items.MapPut("/{id:guid}/completion", async (Guid id, WorkItems workItems, CancellationToken cancellationToken) =>
-    await workItems.CompleteAsync(id, cancellationToken) is { } item ? Results.Ok(item) : Results.NotFound());
+    await workItems.CompleteAsync(id, cancellationToken) is { } item ? Results.Ok(item) : Results.NotFound())
+    .RequireAuthorization(WorkItemAuthentication.Write);
 
 await app.RunAsync();
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source scripts/local-jwt-env.sh Testing
 : "${WORKITEMS_TEST_SQL_CONNECTION_STRING:?Set a connection string to a disposable WorkItemsIntegration_* SQL Server database.}"
 export WorkItems__Provider=SqlServer
 export ConnectionStrings__WorkItems="$WORKITEMS_TEST_SQL_CONNECTION_STRING"

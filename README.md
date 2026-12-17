@@ -1,43 +1,56 @@
 # Enterprise Management API
 
-[Download the complete source ZIP](./Rutik_Enterprise_Management_API_SQL_Preview.zip). For the current version, browse [the source tree](./src) or clone this repository. Run the commands below from the repository root (or from the `EnterpriseManagementApi` folder in the ZIP).
+Browse [the source tree](./src) or clone this repository to run the current version. In GitHub, use **Code → Download ZIP** for a current snapshot.
 
-A portfolio project for managing fictional facilities work items. The API creates, retrieves, and completes work items. It demonstrates a layered ASP.NET Core design with interchangeable storage and a completion operation that is safe to repeat. It contains no employer code, schemas, or data.
+A portfolio project for managing fictional facilities work items. The API creates, retrieves, and completes work items. It demonstrates JWT bearer authentication, role-based authorization, interchangeable storage, and a completion operation that is safe to repeat. It contains no employer code, schemas, or data.
 
-**Scope:** a working local demo, not a production service. Authentication and roles are not implemented. Keep it bound to loopback and use only fictional data.
+**Scope:** an independent portfolio project. Use only fictional data. The demo token helper is for local development and testing, never for a deployed API.
 
-**Verification:** The Release build and in-memory HTTP checks passed. The SQL Server 2022 integration checks also passed on GitHub Actions, covering migrations, concurrent completion, and persistence after restart. See [pull request #1 checks](https://github.com/rutiksuryawanshi/enterprise-management-api/pull/1/checks). NuGet reported no known vulnerable dependencies in the local audit.
+**Verification:** See [GitHub Actions](https://github.com/rutiksuryawanshi/enterprise-management-api/actions) for the build and integration checks on each commit. The test suite exercises both authorization and storage behavior.
 
 ## Run the demo
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
-Open `EnterpriseManagementApi.slnx` in Visual Studio or another .NET IDE.
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), Bash, Python 3, and curl. Open a fresh Bash shell from the repository root. Source the helper once for that shell so the API and test client use the same ephemeral signing key.
 
-```sh
-dotnet run --project src/Api --urls http://127.0.0.1:5087
+```bash
+source scripts/local-jwt-env.sh
+dotnet run --project src/Api -- --urls http://127.0.0.1:5087 &
+api_pid=$!
 ```
 
-The default in-memory store works without a database. Data in this mode disappears on restart.
+After the API starts listening, run the following in the **same shell**. Stop the demo with `kill "$api_pid"` when finished. The default in-memory store does not need a database and its data disappears on restart.
 
-```sh
+```bash
+token=$(python3 scripts/jwt_local.py Operator)
 curl -i http://127.0.0.1:5087/api/work-items \
+  -H "Authorization: Bearer $token" \
   -H 'Content-Type: application/json' \
   -d '{"title":"Check warehouse lighting"}'
+unset token
 ```
 
-| Method and path | Result |
-| --- | --- |
-| `POST /api/work-items` | `201 Created` with a Location header. Returns `400` for a missing, blank, or overlong title. |
-| `GET /api/work-items/{id}` | `200 OK` with the work item, or `404` for an unknown ID. |
-| `PUT /api/work-items/{id}/completion` | `200 OK` with the completed item, including on repeat. Returns `404` for an unknown ID. |
+| Method and path | Required role | Result |
+| --- | --- | --- |
+| `POST /api/work-items` | Operator | `201 Created` with a Location header. `400` for a missing, blank, or overlong title. |
+| `GET /api/work-items/{id}` | Reader or Operator | `200 OK` with the work item. `404` for an unknown ID. |
+| `PUT /api/work-items/{id}/completion` | Operator | `200 OK` with the completed item, including on repeat. `404` for an unknown ID. |
+
+A missing or invalid bearer token returns `401 Unauthorized`. A valid token without the required role returns `403 Forbidden`. The API reads the exact role names from the `roles` claim.
 
 A work item has an `id` (UUID), a `title` of 1–120 characters after trimming, and a `status` of `open` or `completed`. To complete an item, append `/completion` to the Location from its creation response.
+
+## Authentication configuration
+
+- **`Oidc` (default):** Set `Authentication__Authority` to the provider’s HTTPS authority, `Authentication__Issuer` to the exact trusted HTTPS issuer, and `Authentication__Audience` to this API’s audience. The provider must issue RS256-signed JWT access tokens with the RFC 9068 token type `at+jwt`, a subject, a lifetime, and the expected `roles` claim. The API retrieves public signing keys from the provider’s HTTPS discovery metadata. Provider formats that use a different token type or role claim are not configured by this example.
+- **`LocalDemo`:** Explicitly enabled only in Development or Testing. The shell helper sets the issuer and audience and generates an ephemeral base64-encoded 32-byte HS256 signing key. The offline token helper issues short-lived synthetic tokens. The API exposes no sign-in, token issuance, or refresh endpoint. Keep the process on loopback and never share the key or tokens.
+- Run exposed APIs behind HTTPS and use a real identity provider whose role assignments you control. This example does not implement tenant isolation, user provisioning, or permission management.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Client --> API[ASP.NET Core Minimal API]
+  Client --> JWT[JWT validation and role policies]
+  JWT --> API[ASP.NET Core Minimal API]
   API --> UseCases[Application use cases]
   UseCases --> Domain[Work-item domain model]
   UseCases --> Port[Work-item storage contract]
@@ -68,7 +81,7 @@ Completion uses one conditional update: it can transition only an open row. Conc
 
 Supply a connection string for a dedicated local or test SQL Server database through `ConnectionStrings__WorkItems`. Keep credentials in an environment variable or a secrets manager, never in the repository. Use a trusted certificate for any shared database. The Docker test helper trusts its disposable local server's certificate only.
 
-With `WorkItems__Provider=SqlServer` and the connection string configured, run:
+With `WorkItems__Provider=SqlServer` and the connection string configured, run the migration. Before starting the HTTP API, also configure Oidc or source the LocalDemo helper as shown above. Migration mode does not start the HTTP API or require JWT configuration.
 
 ```sh
 dotnet build src/Api/Api.csproj -c Release
@@ -91,7 +104,7 @@ The Docker command requires a running Docker engine and a host supported by Micr
 
 ## Next milestones
 
-- Add authentication and role-based access before deployment.
+- Add tenant-level authorization before any multi-tenant deployment.
 - Add dedicated unit tests and API observability.
 - Expand the work-item workflow beyond creation, lookup, and completion.
 
